@@ -1,0 +1,24 @@
+---
+title: "Predicting Household Appliance Energy Use: Reproduction and Extensions of a Linear Regression Model"
+author: "Hangyu Li"
+abstract: |
+  
+bibliography: references.bib
+nocite: '@candanedo2017'
+format: jasa-pdf
+---
+
+## Introduction
+
+## Data
+
+
+## EDA
+
+## Methods
+
+## Results
+
+## Discussion
+
+## References {.unnumbered}
