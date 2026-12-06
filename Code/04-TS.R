@@ -58,10 +58,12 @@ predictions <- list(
   "OLS + lag 1" = predict(ar1_fit, ts_testing)
 )
 actual <- ts_testing$Appliances
+stopifnot(all(actual > 0))
 test_comparison <- imap_dfr(predictions, function(predicted, model) {
   stopifnot(length(predicted) == length(actual), all(is.finite(predicted)))
   error <- actual - predicted
   tibble(Model = model, RMSE = sqrt(mean(error^2)), MAE = mean(abs(error)),
+         MAPE = 100 * mean(abs(error / actual)),
          R2 = 1 - sum(error^2) / sum((actual - mean(actual))^2))
 })
 print(test_comparison)

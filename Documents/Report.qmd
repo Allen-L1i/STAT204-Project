@@ -2,23 +2,184 @@
 title: "Predicting Household Appliance Energy Use: Reproduction and Extensions of a Linear Regression Model"
 author: "Hangyu Li"
 abstract: |
-  
+  We reproduced a linear regression model for appliance energy use using 19,735 ten-minute observations from a low-energy house in Belgium. On the original stratified split, test root mean squared error (RMSE) matched the published value of 93.18 Wh. Intervals above the training-set 95th percentile accounted for 69% of squared test error. Two principal components captured 80.8% of the training variance in 16 indoor sensor measurements, but replacing the measurements with these components increased test RMSE to 96.06 Wh. On a separate chronological split, adding the previous appliance reading to contemporaneous predictors reduced RMSE from 84.44 to 60.27 Wh. Carrying the previous reading forward yielded the lowest mean absolute error (25.82 Wh). These results highlight the importance of recent appliance use and the choice of error metric when evaluating predictions.
 bibliography: references.bib
 nocite: '@candanedo2017'
 format: jasa-pdf
+header-includes:
+  - |
+    \usepackage{etoolbox}
+    % Compact heading skips; negative before-skips preserve first-paragraph indentation behavior.
+    \makeatletter
+    \patchcmd{\section}{-3.5ex \@plus -1ex \@minus -.2ex}{-1.6ex \@plus -.3ex \@minus -.1ex}{}{\PackageWarning{report}{Section before-skip patch failed}}
+    \patchcmd{\section}{2.3ex \@plus.2ex}{0.8ex \@plus .1ex}{}{\PackageWarning{report}{Section after-skip patch failed}}
+    \patchcmd{\subsection}{-3.25ex\@plus -1ex \@minus -.2ex}{-1.2ex \@plus -.2ex \@minus -.1ex}{}{\PackageWarning{report}{Subsection before-skip patch failed}}
+    \patchcmd{\subsection}{1.5ex \@plus .2ex}{0.5ex \@plus .1ex}{}{\PackageWarning{report}{Subsection after-skip patch failed}}
+    \makeatother
 ---
+
+\spacingset{1.4}
+\setlength{\parskip}{0.15em}
 
 ## Introduction
 
-## Data
+In 2022, @eia2023electricity stated the residential sector accounted for 38.4% of U.S. retail electricity sales. An earlier study by @cetin2014 reported that household appliances accounted for around 30% of the residential enegy consumption. Accurately predicting household energy use can support household energy management and electricity demand planning. 
 
+To predict appliance energy use in a low-energy house in Belgium, @candanedo2017 fitted four statistical models including multiple linear regression (LR), support vector machine with radial kernel, random forest and gradient boosting machines (GBM), and compared their predictive performance using a random train–test split. GBM achieved the best predictive performance, while LR performed the worst on the test set.
 
-## EDA
+The dataset is available in the author’s GitHub repository [@candanedo2017data] and contains 19,735 observations collected over 137 days. Each row represents one 10-minute interval. The response variable is total appliance energy consumption during that interval in watt-hours (Wh). Predictors include lighting energy use, temperature and humidity measurements from different rooms, weather data, and calendar and time-of-day information.
+
+After thoroughly examining the paper, we addressed four research questions:
+
+\vspace{-1em}
+
+1. Can we reproduce the predictive performance of the paper's linear regression model?
+2. Are the diagnostic methods used in the paper appropriate and sufficient?
+3. Can principal component regression (PCR) reduce multicollinearity among predictors while improving predictive accuracy and $R^2$?
+4. Can incorporating lagged energy consumption improve accuracy of predictions?
+
+## Exploratory Data Analysis
+
+In the dataset, there is no missing value and the appliance energy use ranged from 10 to 1,080 Wh per interval. It has a mean of 97.7 Wh and a considerably lower median of 60 Wh, and the middle half of the observations fell between 50 and 100 Wh.
+
+Following the histogram in Figure 8 from the original paper, we examined the distribution of appliance energy use in @fig-energy-histogram. Most intervals had relatively low consumption, with an extremely long right tail. We kept these extreme values because predicting peaks is also part of our study objective. The distribution also motivates reporting both mean absolute error (MAE) and root mean squared error (RMSE) because RMSE penalizes more on large errors, while MAE measures the average absolute error in Wh.
+
+We also examined correlations among the 16 temperature and relative humidity measurements from the eight indoor locations in @fig-indoor-correlations since we naturally expected the temperature and relative humidity of one room might be strongly associated with nearby rooms. These associations suggest that readings from different rooms partly capture common variation which motivated a possible extension of using PCR to fit our model.
+
+::: {layout="[[54,-3,43]]" layout-valign="top"}
+![Appliance energy use per 10-minute interval (adapted from Figure 8 of original paper).](../Plots/02-energy-histogram.png){#fig-energy-histogram}
+
+![Correlations among indoor temperature and humidity readings.](../Plots/02-indoor-correlations.png){#fig-indoor-correlations}
+:::
 
 ## Methods
+### Linear regression reproduction and diagnostics
+
+Let $Y_t$ denote appliance energy use in interval $t$ and $X_t$ the corresponding predictors, including intercept and the model will be as follows:
+$$
+Y_t = X_t^\top\beta + \varepsilon_t, \qquad E [ \varepsilon_t\mid X_t]=0.
+$$
+Following the author's setting, we stratified the 75/25 random split by appliance energy use and repeated 10-fold cross-validation three times within the training set. We also checked the stability across 30 stratified splits.
+
+The author used @fig-app-residuals (Appendix B) to show errors by observed consumption. And we will check linearity, constant variance and normality assumption using diagnostic plots. Furthermore, we examined the variance inflation factor (VIF) to rigorously check the multicollinearity. 
+
+### Principal component regression
+
+Using the baseline train–test split, we compared two forms of PCR. Full PCR applied PCA on all 26 numeric predictors and retained $\mathtt{day\_of\_week}$ separately. Indoor PCR applied PCA only on the 16 indoor readings and kept the other predictors in their original forms. In both models, the leading components summarize the standardized predictors as uncorrelated scores ordered by the variance explained in the training set. For test set, We computed their scores using the training means, standard deviations, and loadings.
+
+### Chronological evaluation
+
+With the random split from the author, future observation could be used for training to predict past energy use which would lead to possible data leakage. To more reasonably evaluate prediction, we trained in time order and split the earliest 75% of the series as training set and reserved the final 4,934 intervals for testing. After removing the first observation, 14,800 training intervals remained. We compared three models on the same new test intervals:
+$$
+\begin{aligned}
+\text{Baseline LR:}\quad &\hat Y_t=X_t^\top\hat\beta,\\
+\text{Persistence:}\quad &\hat Y_t=Y_{t-1},\\
+\text{LR with lag 1:}\quad &\hat Y_t=X_t^\top\hat\gamma+\hat\phi Y_{t-1}.
+\end{aligned}
+$$
+Finally we examined the training residual autocorrelation functions to assess how much dependence remained after adding the lag.
+
+### Test Metrics
+
+We compared RMSE, MAE, MAPE, and $R^2$ on corresponding test sets to evaluate the performance of our models. The definition of these metrics are in Appendix A.
+
+We ran the analysis in R using Positron. We used `caret` for data partitioning and cross-validation [@kuhn2008], `car` for VIF [@fox2019], `ggplot2` for visualization [@wickham2016] and `withr` to control random-number generation[@withr2026].
 
 ## Results
 
+### Linear regression reproduction and diagnostics
+
+The reproduced metrics matched the published values(@tbl-repro). Across 30 new stratified splits, the mean of all metrics are close to the original split. For example, test RMSE averaged 93.5 Wh across splits, with a standard deviation of 2.47 Wh.
+
+| Test metric | Published | Reproduced | 30 splits, mean (SD) |
+|:------------|----------:|-----------:|---------------------:|
+| RMSE (Wh)   | 93.18 | 93.18 | 93.51 (2.47) |
+| MAE (Wh)    | 51.97 | 51.97 | 52.84 (0.79) |
+| MAPE (%)    | 59.93 | 59.94 | 60.79 (0.77) |
+| $R^2$       | 0.16  | 0.159 | 0.171 (0.010) |
+
+: Test performance of LR reported by the authors and reproduced here. {#tbl-repro}
+
+As shown in @fig-ols-checks, the top-left plot showed curvature, the bottom-left one showed greater residual spread at higher fitted values and the top-right Q–Q plot showed a strong right-skewed residuals. The positive residuals at the high observed $Y$ in @fig-app-residuals which was from the original paper also showed that the fitted model underestimated those peaks. Only 4.3% of test intervals exceeded the training-set 95th percentile (330 Wh), yet they accounted for 69% of the total squared test error.
+
+![Training diagnostics for the reproduced OLS model.](../Plots/02-ols-diagnostics.png){#fig-ols-checks width=70%}
+
+### Principal component regression
+
+For full PCR, the scree plot (@fig-app-full-scree) began to flatten around PC3. Five PCs were the fewest needed to explain at least 80% of the variance (80.1%). For indoor PCR, two PCs explained 80.8% and @fig-app-indoor-scree also agreed with our choice. Their loadings indicated that PC1 mainly reflected temperature and PC2 humidity.
+
+As shown in @tbl-pcr, relative to OLS, test RMSE rose from 93.2 to 97.2 Wh for five-component full PCR and by 2.9 Wh for two-component indoor PCR. All five component VIFs were near 1 in full PCR. In indoor PCR, the two scores had VIFs of 4.16 and 4.31: they were uncorrelated with each other but still shared variation with predictors retained outside the PCA.
+
+| Model | RMSE (Wh) | MAE (Wh) | MAPE (%) | $R^2$ |
+|:------|----------:|---------:|---------:|------:|
+| OLS | **93.18** | **51.97** | **59.94** | **0.159** |
+| Full PCR (3 PCs) | 98.75 | 56.16 | 68.28 | 0.055 |
+| Full PCR (5 PCs) | 97.19 | 54.14 | 62.98 | 0.085 |
+| Indoor PCR (2 PCs) | 96.06 | 54.04 | 62.66 | 0.106 |
+
+: OLS and PCR performance on the same random-split test set. {#tbl-pcr}
+
+### Chronological evaluation
+
+On the time-ordered test set, as shown in @tbl-chronological, adding the previous reading reduced RMSE by 28.6% relative to OLS . The fitted lag coefficient was 0.723: holding current covariates fixed, a 10 Wh higher previous reading corresponded to a 7.23 Wh higher prediction. Persistence had the smallest MAE (25.82 Wh) and MAPE (21.87%).
+
+| Model | RMSE (Wh) | MAE (Wh) | MAPE (%) | $R^2$ |
+|:------|----------:|---------:|---------:|------:|
+| OLS | 84.44 | 52.59 | 63.05 | 0.085 |
+| Persistence | 64.51 | **25.82** | **21.87** | 0.466 |
+| OLS + lag 1 | **60.27** | 28.35 | 28.51 | **0.534** |
+: Prediction performance on the same chronological test intervals. {#tbl-chronological}
+
+As shown in @fig-chronological-acf, the lag-1 autocorrelation of the training residuals fell from 0.69 to 0.07 which means the model well explained the dependence on order-1 lag.
+
+![Training residual autocorrelation for OLS and OLS with lag 1.](../Plots/04-residual-acf.png){#fig-chronological-acf width=70%}
+
 ## Discussion
 
+The provided paper's data and code made its linear regression benchmark reproducible, and we proved its stability by using 30 different random seed. Diagnostic plots including @fig-ols-checks and @fig-app-residuals showed unsatisfied assumption for the linear regression model.
+
+PCR can simplify our model, but prediction accuracy decreased where two PCs could summarize 16 indoor measurements, but RMSE rose from 93.2 to 96.1 Wh, and R2 fell from 0.159 to 0.106.
+
+On the chronological test set, persistence minimized MAE and MAPE, while OLS with lag 1 minimized RMSE. If we want to choose a final model, it depends on how we penalize errors. For example, if we penalize severely on large errors, OLS with lag 1 would be more preferable but if we treat errors equally, persistence model might be better.
+
+However, we found several caveats along the analysis process. First,$\mathtt{day\_of\_week}$ already encodes weekend status ($I_{\mathrm{weekend}}=I_{\mathrm{Sat}}+I_{\mathrm{Sun}}$). Cleaning them can make our model simpler. Also, the repeated cross-validation seems redundant since the OLS model had no hyperparameters to tune. More practically, though by indoor PCR, we reduced 16 predictors to two scores, computing those scores still required temperature and humidity readings from all eight locations,
+keeping the efforts of data collection the same.
+
+A next step is to test 10-minute-ahead forecasts using only information available at the start of each interval. For example, using the current lightning data, sensor readings and weather data to predict future 10 minute energy consumption.
+
+\clearpage
+
 ## References {.unnumbered}
+
+::: {#refs}
+:::
+
+\clearpage
+
+## Appendix A. Metric Definitions {.unnumbered}
+
+For the $n$ observations in a test set, let $y_i$ denote observed appliance energy use, $\hat y_i$ its prediction, $e_i=y_i-\hat y_i$, and $\bar y_{\mathrm{test}}=n^{-1}\sum_{i=1}^n y_i$.
+
+$$
+\begin{aligned}
+\mathrm{RMSE} &= \sqrt{\frac{1}{n}\sum_{i=1}^n e_i^2}, &
+\mathrm{MAE} &= \frac{1}{n}\sum_{i=1}^n |e_i|, \\[4pt]
+\mathrm{MAPE} &= \frac{100}{n}\sum_{i=1}^n \left|\frac{e_i}{y_i}\right|, &
+R^2_{\mathrm{test}} &= 1-\frac{\sum_{i=1}^n e_i^2}
+                                {\sum_{i=1}^n (y_i-\bar y_{\mathrm{test}})^2}.
+\end{aligned}
+$$
+
+## Appendix B. Supplementary Figures {.unnumbered}
+
+![Training-set scree plot for the 26 standardized numeric predictors used in full PCR.](../Plots/02-predictor-scree.png){#fig-app-full-scree width=80%}
+
+![Training-set scree plot for the 16 standardized indoor temperature and humidity measurements.](../Plots/03-indoor-scree.png){#fig-app-indoor-scree width=80%}
+
+![OLS training residuals against observed appliance energy use.](../Plots/02-residuals-observed.png){#fig-app-residuals width=80%}
+
+\clearpage
+
+## Appendix C. AI Disclosure {.unnumbered}
+
+I used ChatGPT to help format the report and fit all contents into 6 pages. Also, I asked it to check if there is any typos in the report after finishing everything.
