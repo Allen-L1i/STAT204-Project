@@ -23,7 +23,7 @@ header-includes:
 
 ## Introduction
 
-In 2022, @eia2023electricity stated the residential sector accounted for 38.4% of U.S. retail electricity sales. An earlier study by @cetin2014 reported that household appliances accounted for around 30% of the residential enegy consumption. Accurately predicting household energy use can support household energy management and electricity demand planning. 
+In 2022, @eia2023electricity stated the residential sector accounted for 38.4% of U.S. retail electricity sales. An earlier study by @cetin2014 reported that household appliances accounted for around 30% of the residential energy consumption. Accurately predicting household energy use can support household energy management and electricity demand planning. 
 
 To predict appliance energy use in a low-energy house in Belgium, @candanedo2017 fitted four statistical models including multiple linear regression (LR), support vector machine with radial kernel, random forest and gradient boosting machines (GBM), and compared their predictive performance using a random train–test split. GBM achieved the best predictive performance, while LR performed the worst on the test set.
 
@@ -40,7 +40,7 @@ After thoroughly examining the paper, we addressed four research questions:
 
 ## Exploratory Data Analysis
 
-In the dataset, there is no missing value and the appliance energy use ranged from 10 to 1,080 Wh per interval. It has a mean of 97.7 Wh and a considerably lower median of 60 Wh, and the middle half of the observations fell between 50 and 100 Wh.
+In the dataset, there were no missing values and the appliance energy use ranged from 10 to 1,080 Wh per interval. It has a mean of 97.7 Wh and a considerably lower median of 60 Wh, and the middle half of the observations fell between 50 and 100 Wh.
 
 Following the histogram in Figure 8 from the original paper, we examined the distribution of appliance energy use in @fig-energy-histogram. Most intervals had relatively low consumption, with an extremely long right tail. We kept these extreme values because predicting peaks is also part of our study objective. The distribution also motivates reporting both mean absolute error (MAE) and root mean squared error (RMSE) because RMSE penalizes more on large errors, while MAE measures the average absolute error in Wh.
 
@@ -136,7 +136,7 @@ As shown in @fig-chronological-acf, the lag-1 autocorrelation of the training re
 
 ## Discussion
 
-The provided paper's data and code made its linear regression benchmark reproducible, and we proved its stability across 30 stratified splits. Diagnostic plots including @fig-ols-checks and @fig-app-residuals showed unsatisfied assumptions such as  for the LR model.
+The provided paper's data and code made its linear regression benchmark reproducible, and we proved its stability across 30 stratified splits. Diagnostic plots showed unsatisfied assumptions such as linearity, constant variance or normality for the LR model.
 
 PCR reduced multicollinearity, but OLS still had the lowest test RMSE. This suggests that components capturing most of the variation in the predictors may still omit information relevant to predicting appliance energy use.
 
