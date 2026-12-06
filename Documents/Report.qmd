@@ -183,3 +183,60 @@ $$
 ## Appendix C. AI Disclosure {.unnumbered}
 
 I used ChatGPT to help format the report and fit all contents into 6 pages. Also, I asked it to check if there is any typos in the report after finishing everything.
+
+\clearpage
+
+## Appendix D. Session Information {.unnumbered}
+
+\begingroup
+\spacingset{1}
+\footnotesize
+\begin{verbatim}
+R version 4.6.1 (2026-06-24)
+Platform: aarch64-apple-darwin23
+Running under: macOS Tahoe 26.7.3
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib
+LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;
+        LAPACK version 3.12.1
+
+locale:
+[1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8
+
+time zone: America/Los_Angeles
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base
+
+other attached packages:
+ [1] caret_7.0-1     lattice_0.22-9  lubridate_1.9.5 forcats_1.0.1
+ [5] stringr_1.6.0   dplyr_1.2.1     purrr_1.2.2     readr_2.2.0
+ [9] tidyr_1.3.2     tibble_3.3.1    ggplot2_4.0.3   tidyverse_2.0.0
+
+loaded via a namespace (and not attached):
+ [1] gtable_0.3.6         recipes_1.4.0        tzdb_0.5.0
+ [4] vctrs_0.7.3          tools_4.6.1          generics_0.1.4
+ [7] stats4_4.6.1         parallel_4.6.1       pkgconfig_2.0.3
+[10] ModelMetrics_1.2.2.2 Matrix_1.7-5         data.table_1.18.6.1
+[13] RColorBrewer_1.1-3   S7_0.2.2             lifecycle_1.0.5
+[16] compiler_4.6.1       farver_2.1.2         textshaping_1.0.5
+[19] codetools_0.2-20     carData_3.0-6        class_7.3-23
+[22] Formula_1.2-6        prodlim_2026.03.11   car_3.1-5
+[25] pillar_1.11.1        MASS_7.3-65          gower_1.0.2
+[28] iterators_1.0.14     abind_1.4-8          rpart_4.1.27
+[31] foreach_1.5.2        nlme_3.1-169         parallelly_1.48.0
+[34] lava_1.10            tidyselect_1.2.1     digest_0.6.39
+[37] stringi_1.8.9        future_1.80.0        reshape2_1.4.5
+[40] listenv_1.1.0        labeling_0.4.3       splines_4.6.1
+[43] grid_4.6.1           cli_3.6.6            magrittr_2.0.5
+[46] survival_3.8-6       utf8_1.2.6           future.apply_1.21.0
+[49] withr_3.0.3          scales_1.4.0         timechange_0.4.0
+[52] globals_0.20.0       nnet_7.3-20          timeDate_4052.112
+[55] ragg_1.5.2           hms_1.1.4            hardhat_1.4.3
+[58] rlang_1.3.0          Rcpp_1.1.2           glue_1.8.1
+[61] pROC_1.19.1          ipred_0.9-16         R6_2.6.1
+[64] plyr_1.8.9           systemfonts_1.3.2
+\end{verbatim}
+\endgroup
