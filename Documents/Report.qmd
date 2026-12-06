@@ -2,7 +2,7 @@
 title: "Predicting Household Appliance Energy Use: Reproduction and Extensions of a Linear Regression Model"
 author: "Hangyu Li"
 abstract: |
-  We reproduced a linear regression model for appliance energy use using 19,735 ten-minute observations from a low-energy house in Belgium. On the original stratified split, test root mean squared error (RMSE) matched the published value of 93.18 Wh. Intervals above the training-set 95th percentile accounted for 69% of squared test error. Two principal components captured 80.8% of the training variance in 16 indoor sensor measurements, but replacing the measurements with these components increased test RMSE to 96.06 Wh. On a separate chronological split, adding the previous appliance reading to contemporaneous predictors reduced RMSE from 84.44 to 60.27 Wh. Carrying the previous reading forward yielded the lowest mean absolute error (25.82 Wh). These results highlight the importance of recent appliance use and the choice of error metric when evaluating predictions.
+  We reproduced a published linear regression result for appliance energy use in a low-energy house in Belgium using data recorded at 10-minute intervals. Residual diagnostics suggested departures from the assumptions of linearity, constant error variance and normality. Principal component regression reduced multicollinearity but increased test error. On a chronological test set, adding the previous appliance reading to the regression reduced root mean squared error by 28.6%, while simply carrying the previous reading forward gave the lowest mean absolute error.
 bibliography: references.bib
 nocite: '@candanedo2017'
 format: jasa-pdf
@@ -102,13 +102,13 @@ The reproduced metrics matched the published values(@tbl-repro). Across 30 new s
 
 As shown in @fig-ols-checks, the top-left plot showed curvature, the bottom-left one showed greater residual spread at higher fitted values and the top-right Q–Q plot showed a strong right-skewed residuals. The positive residuals at the high observed $Y$ in @fig-app-residuals which was from the original paper also showed that the fitted model underestimated those peaks. Only 4.3% of test intervals exceeded the training-set 95th percentile (330 Wh), yet they accounted for 69% of the total squared test error.
 
-![Training diagnostics for the reproduced OLS model.](../Plots/02-ols-diagnostics.png){#fig-ols-checks width=70%}
+![Training diagnostics for the reproduced LR model.](../Plots/02-ols-diagnostics.png){#fig-ols-checks width=70%}
 
 ### Principal component regression
 
-For full PCR, the scree plot (@fig-app-full-scree) began to flatten around PC3. Five PCs were the fewest needed to explain at least 80% of the variance (80.1%). For indoor PCR, two PCs explained 80.8% and @fig-app-indoor-scree also agreed with our choice. Their loadings indicated that PC1 mainly reflected temperature and PC2 humidity.
+For full PCR, the scree plot @fig-app-full-scree began to flatten around PC3 and five PCs were the fewest needed to explain at least 80% of the variance (80.1%). For indoor PCR, two PCs explained 80.8% and @fig-app-indoor-scree also agreed with our choice. Their loadings indicated that PC1 mainly reflected temperature and PC2 reflected humidity.
 
-As shown in @tbl-pcr, relative to OLS, test RMSE rose from 93.2 to 97.2 Wh for five-component full PCR and by 2.9 Wh for two-component indoor PCR. All five component VIFs were near 1 in full PCR. In indoor PCR, the two scores had VIFs of 4.16 and 4.31: they were uncorrelated with each other but still shared variation with predictors retained outside the PCA.
+As shown in @tbl-pcr, relative to OLS, test RMSE rose from 93.2 to 97.2 Wh for five-component full PCR and by 2.9 Wh for two-component indoor PCR. All five component VIFs were near 1 in full PCR. For indoor PCR, the two scores had VIFs of 4.16 and 4.31: they were uncorrelated with each other but still shared variation with retained predictors.
 
 | Model | RMSE (Wh) | MAE (Wh) | MAPE (%) | $R^2$ |
 |:------|----------:|---------:|---------:|------:|
@@ -121,8 +121,8 @@ As shown in @tbl-pcr, relative to OLS, test RMSE rose from 93.2 to 97.2 Wh for f
 
 ### Chronological evaluation
 
-On the time-ordered test set, as shown in @tbl-chronological, adding the previous reading reduced RMSE by 28.6% relative to OLS . The fitted lag coefficient was 0.723: holding current covariates fixed, a 10 Wh higher previous reading corresponded to a 7.23 Wh higher prediction. Persistence had the smallest MAE (25.82 Wh) and MAPE (21.87%).
-
+On the time-ordered test set, as shown in @tbl-chronological, adding the previous reading reduced RMSE by 28.6% relative to OLS. The fitted lag coefficient was 0.723 which means holding current covariates fixed, with a 10 Wh higher previous reading, the energy use is expected to increase 7.23 Wh. Persistence had the smallest MAE (25.82 Wh) and MAPE (21.87%). So we suggest that both persistence and OLS with lag 1 could be possible good models.
+ 
 | Model | RMSE (Wh) | MAE (Wh) | MAPE (%) | $R^2$ |
 |:------|----------:|---------:|---------:|------:|
 | OLS | 84.44 | 52.59 | 63.05 | 0.085 |
@@ -130,22 +130,22 @@ On the time-ordered test set, as shown in @tbl-chronological, adding the previou
 | OLS + lag 1 | **60.27** | 28.35 | 28.51 | **0.534** |
 : Prediction performance on the same chronological test intervals. {#tbl-chronological}
 
-As shown in @fig-chronological-acf, the lag-1 autocorrelation of the training residuals fell from 0.69 to 0.07 which means the model well explained the dependence on order-1 lag.
+As shown in @fig-chronological-acf, the lag-1 autocorrelation of the training residuals fell from 0.69 to 0.07 which means the model well explained the dependence on order-1 lag, though some residual dependence remained at longer lags.
 
 ![Training residual autocorrelation for OLS and OLS with lag 1.](../Plots/04-residual-acf.png){#fig-chronological-acf width=70%}
 
 ## Discussion
 
-The provided paper's data and code made its linear regression benchmark reproducible, and we proved its stability by using 30 different random seed. Diagnostic plots including @fig-ols-checks and @fig-app-residuals showed unsatisfied assumption for the linear regression model.
+The provided paper's data and code made its linear regression benchmark reproducible, and we proved its stability across 30 stratified splits. Diagnostic plots including @fig-ols-checks and @fig-app-residuals showed unsatisfied assumptions such as  for the LR model.
 
-PCR can simplify our model, but prediction accuracy decreased where two PCs could summarize 16 indoor measurements, but RMSE rose from 93.2 to 96.1 Wh, and R2 fell from 0.159 to 0.106.
+PCR reduced multicollinearity, but OLS still had the lowest test RMSE. This suggests that components capturing most of the variation in the predictors may still omit information relevant to predicting appliance energy use.
 
-On the chronological test set, persistence minimized MAE and MAPE, while OLS with lag 1 minimized RMSE. If we want to choose a final model, it depends on how we penalize errors. For example, if we penalize severely on large errors, OLS with lag 1 would be more preferable but if we treat errors equally, persistence model might be better.
+On the chronological test set, persistence minimized MAE and MAPE, while OLS with lag 1 minimized RMSE. When choosing a final model, it depends on how we penalize errors. If we penalize severely on large errors, OLS with lag 1 would be more preferable but if we treat absolute errors equally, persistence model might be better.
 
 However, we found several caveats along the analysis process. First,$\mathtt{day\_of\_week}$ already encodes weekend status ($I_{\mathrm{weekend}}=I_{\mathrm{Sat}}+I_{\mathrm{Sun}}$). Cleaning them can make our model simpler. Also, the repeated cross-validation seems redundant since the OLS model had no hyperparameters to tune. More practically, though by indoor PCR, we reduced 16 predictors to two scores, computing those scores still required temperature and humidity readings from all eight locations,
 keeping the efforts of data collection the same.
 
-A next step is to test 10-minute-ahead forecasts using only information available at the start of each interval. For example, using the current lightning data, sensor readings and weather data to predict future 10 minute energy consumption.
+Both regression models used measurements from the interval being predicted. A next step is to forecast only based on 10-minute-ahead  information available at the start of each interval, such as the latest appliance, lighting, and sensor readings.
 
 \clearpage
 
