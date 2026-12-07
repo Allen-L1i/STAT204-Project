@@ -1,6 +1,9 @@
 ---
 title: "Predicting Household Appliance Energy Use: Reproduction and Extensions of a Linear Regression Model"
-author: "Hangyu Li"
+author:
+  - name: "Hangyu Li"
+    affiliations:
+      - name: "Code repository: <https://github.com/Allen-L1i/STAT204-Project>"
 abstract: |
   We reproduced a published linear regression result for appliance energy use in a low-energy house in Belgium using data recorded at 10-minute intervals. Residual diagnostics suggested departures from the assumptions of linearity, constant error variance and normality. Principal component regression reduced multicollinearity but increased test error. On a chronological test set, adding the previous appliance reading to the regression reduced root mean squared error by 28.6%, while simply carrying the previous reading forward gave the lowest mean absolute error.
 bibliography: references.bib
